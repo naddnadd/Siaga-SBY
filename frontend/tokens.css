@@ -1,0 +1,60 @@
+/* SIAGA-SBY design tokens
+   Palet: institusi kebencanaan tepercaya, bukan "app ceria" generik.
+   Signature: gauge cincin tinggi-muka-air (water-level ring) sebagai
+   elemen visual berulang yang menautkan sensor -> risiko -> narasi. */
+:root {
+  --ink: #10262E;          /* teks utama, hampir hitam kehijauan */
+  --ink-soft: #4A6069;
+  --paper: #F3F1EA;        /* dasar terang, kertas peta topografi */
+  --panel: #FFFFFF;
+  --line: #D8D3C4;
+
+  --river: #0E5C6B;        /* biru sungai — warna institusi utama */
+  --river-deep: #083C46;
+  --tide: #57B9C7;         /* aksen air pasang, lebih cerah */
+
+  --risk-rendah: #3E8F63;
+  --risk-sedang: #D89A2C;
+  --risk-tinggi: #C0472F;
+  --risk-rendah-bg: #E7F2EA;
+  --risk-sedang-bg: #FBF0DC;
+  --risk-tinggi-bg: #FBE7E1;
+
+  --font-display: "Space Grotesk", "Segoe UI", sans-serif;
+  --font-body: "Inter", "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", "Courier New", monospace;
+
+  --radius: 14px;
+  --radius-sm: 8px;
+  --shadow: 0 2px 14px rgba(16, 38, 46, 0.08);
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.01em; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.04em;
+}
+.badge.rendah { background: var(--risk-rendah-bg); color: var(--risk-rendah); }
+.badge.sedang { background: var(--risk-sedang-bg); color: var(--risk-sedang); }
+.badge.tinggi { background: var(--risk-tinggi-bg); color: var(--risk-tinggi); }
+
+.badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+a { color: var(--river); }
+button {
+  font-family: var(--font-body); cursor: pointer; border: none;
+  border-radius: var(--radius-sm); font-weight: 600;
+}
+
+::selection { background: var(--tide); color: white; }

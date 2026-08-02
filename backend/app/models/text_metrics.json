@@ -1,0 +1,10 @@
+{
+  "relevansi": {
+    "accuracy": 1.0,
+    "f1": 1.0
+  },
+  "kredibilitas": {
+    "accuracy": 1.0,
+    "f1": 1.0
+  }
+}

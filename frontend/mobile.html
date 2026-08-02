@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>SIAGA-SBY — Aplikasi Warga</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<style>
+  body { display: flex; justify-content: center; align-items: center; min-height: 100vh; background: #E4E0D2; }
+  #phone {
+    width: 390px; height: 820px; background: var(--paper); border-radius: 42px;
+    border: 10px solid var(--ink); box-shadow: 0 30px 60px rgba(0,0,0,.35);
+    overflow: hidden; position: relative; display: flex; flex-direction: column;
+  }
+  .statusbar { display:flex; justify-content:space-between; padding: 10px 22px 4px; font-size: 12px; font-family: var(--font-mono); color: var(--ink-soft); }
+  #screens { flex: 1; overflow-y: auto; padding-bottom: 10px; }
+  .screen { display: none; padding: 6px 18px 18px; }
+  .screen.active { display: block; }
+
+  .app-header { display:flex; justify-content:space-between; align-items:center; margin: 6px 0 16px; }
+  .app-header h1 { font-size: 19px; margin: 0; }
+  .app-header .loc { font-size: 11.5px; color: var(--ink-soft); }
+
+  /* signature: water-level gauge ring */
+  .gauge-wrap { display:flex; align-items:center; gap: 16px; background: var(--river-deep); color: white; border-radius: var(--radius); padding: 16px; margin-bottom: 16px; }
+  .gauge-wrap .txt h2 { margin: 0 0 4px; font-size: 16px; }
+  .gauge-wrap .txt p { margin: 0; font-size: 12px; opacity: .8; line-height: 1.5; }
+
+  .risk-banner { border-radius: var(--radius); padding: 14px 16px; margin-bottom: 14px; }
+  .risk-banner.tinggi { background: var(--risk-tinggi-bg); border: 1px solid var(--risk-tinggi); }
+  .risk-banner.sedang { background: var(--risk-sedang-bg); border: 1px solid var(--risk-sedang); }
+  .risk-banner.rendah { background: var(--risk-rendah-bg); border: 1px solid var(--risk-rendah); }
+  .risk-banner .top { display:flex; justify-content:space-between; align-items:center; margin-bottom: 6px;}
+  .risk-banner .top strong { font-family: var(--font-display); font-size: 16px; }
+  .risk-banner p { margin: 0; font-size: 12.5px; color: var(--ink-soft); }
+
+  .region-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 8px; display:flex; justify-content:space-between; align-items:center; }
+  .region-card .name { font-weight: 600; font-size: 13.5px; }
+  .region-card .meta { font-size: 11px; color: var(--ink-soft); font-family: var(--font-mono); }
+
+  .notif-item { border-bottom: 1px solid var(--line); padding: 12px 2px; }
+  .notif-item .head { display:flex; justify-content:space-between; align-items:center; margin-bottom: 4px; }
+  .notif-item .time { font-size: 10.5px; color: var(--ink-soft); font-family: var(--font-mono); }
+  .notif-item p { margin: 0; font-size: 12.5px; color: var(--ink-soft); }
+  .notif-item.hoax { background: #FBF6F5; border-left: 3px solid var(--risk-tinggi); padding-left: 10px; }
+
+  form label { display:block; font-size: 12px; font-weight: 600; margin: 12px 0 5px; }
+  form select, form textarea, form input[type=text] {
+    width: 100%; padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--line);
+    font-family: var(--font-body); font-size: 13.5px; background: white;
+  }
+  .type-grid { display:grid; grid-template-columns: repeat(2,1fr); gap: 8px; }
+  .type-grid button { padding: 10px; border: 1px solid var(--line); background: white; border-radius: var(--radius-sm); font-size: 12.5px; }
+  .type-grid button.selected { background: var(--river); color: white; border-color: var(--river); }
+  .photo-drop { border: 1.5px dashed var(--line); border-radius: var(--radius-sm); padding: 18px; text-align:center; font-size: 12px; color: var(--ink-soft); margin-top: 6px; cursor:pointer; }
+  .photo-drop.has-file { border-color: var(--river); color: var(--river); }
+  .gps-chip { display:inline-flex; align-items:center; gap:6px; background: var(--paper); border-radius: 999px; padding: 6px 12px; font-size: 12px; margin-top: 4px; }
+  .submit-btn { width: 100%; background: var(--river); color: white; padding: 13px; border-radius: var(--radius-sm); font-size: 14px; margin-top: 18px; }
+  .anon-row { display:flex; align-items:center; gap:8px; margin-top: 12px; font-size: 12.5px; color: var(--ink-soft); }
+  .toast { position:absolute; bottom: 90px; left: 18px; right: 18px; background: var(--ink); color:white; padding: 12px 14px; border-radius: var(--radius-sm); font-size: 13px; opacity:0; transform: translateY(10px); transition: .25s; pointer-events:none;}
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  nav#tabbar { display:flex; border-top: 1px solid var(--line); background: var(--panel); }
+  nav#tabbar button { flex:1; background:none; padding: 12px 0 10px; font-size: 11px; color: var(--ink-soft); display:flex; flex-direction:column; align-items:center; gap:3px; }
+  nav#tabbar button .dot { width:7px; height:7px; border-radius:50%; background: transparent; }
+  nav#tabbar button.active { color: var(--river); font-weight: 600; }
+  nav#tabbar button.active .dot { background: var(--river); }
+</style>
+</head>
+<body>
+<div id="phone">
+  <div class="statusbar"><span>09:41</span><span>SIAGA-SBY</span><span>4G ●●●</span></div>
+  <div id="screens">
+
+    <!-- BERANDA -->
+    <section class="screen active" id="screen-beranda">
+      <div class="app-header">
+        <div><h1>Beranda</h1><div class="loc">📍 Kota Surabaya · Wilayah pilot</div></div>
+      </div>
+
+      <div class="gauge-wrap">
+        <svg width="58" height="58" viewBox="0 0 58 58">
+          <circle cx="29" cy="29" r="24" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="7"/>
+          <circle id="ringFill" cx="29" cy="29" r="24" fill="none" stroke="#57B9C7" stroke-width="7"
+                  stroke-dasharray="150.8" stroke-dashoffset="150.8" stroke-linecap="round" transform="rotate(-90 29 29)"/>
+          <text x="29" y="34" text-anchor="middle" fill="white" font-size="13" font-family="IBM Plex Mono" id="ringLabel">--</text>
+        </svg>
+        <div class="txt"><h2>Tinggi muka air terdekat</h2><p id="ringDesc">Memuat data sensor terdekat…</p></div>
+      </div>
+
+      <div id="riskBanner" class="risk-banner sedang">
+        <div class="top"><strong>Memuat status risiko…</strong></div>
+        <p>Menghubungkan ke sistem SIAGA-SBY.</p>
+      </div>
+
+      <label style="font-size:12px;font-weight:600;color:var(--ink-soft)">STATUS PER WILAYAH</label>
+      <div id="regionCards" style="margin-top:8px"></div>
+    </section>
+
+    <!-- NOTIFIKASI -->
+    <section class="screen" id="screen-notif">
+      <div class="app-header"><h1>Notifikasi</h1></div>
+      <div id="notifList"></div>
+    </section>
+
+    <!-- LAPOR -->
+    <section class="screen" id="screen-lapor">
+      <div class="app-header"><h1>Lapor Kejadian</h1></div>
+      <form id="laporForm" onsubmit="return false;">
+        <label>Jenis kejadian</label>
+        <div class="type-grid" id="typeGrid">
+          <button type="button" data-v="banjir" class="selected">🌊 Banjir</button>
+          <button type="button" data-v="genangan">💧 Genangan</button>
+          <button type="button" data-v="pohon_tumbang">🌳 Pohon tumbang</button>
+          <button type="button" data-v="lainnya">⚠️ Lainnya</button>
+        </div>
+
+        <label>Wilayah</label>
+        <select id="kecSelect">
+          <option>Gubeng</option><option>Wonokromo</option><option>Tegalsari</option>
+        </select>
+
+        <label>Lokasi</label>
+        <div class="gps-chip" id="gpsChip">📍 Menggunakan lokasi wilayah terpilih (GPS simulasi)</div>
+
+        <label>Deskripsi singkat</label>
+        <textarea id="deskripsi" rows="3" placeholder="Contoh: Banjir di depan pasar sudah setinggi 30cm, arus lalu lintas macet."></textarea>
+
+        <label>Lampiran foto</label>
+        <div class="photo-drop" id="photoDrop" onclick="document.getElementById('photoInput').click()">📷 Ketuk untuk melampirkan foto kejadian</div>
+        <input type="file" id="photoInput" accept="image/*" style="display:none">
+
+        <div class="anon-row"><input type="checkbox" id="anonCheck" checked> Kirim sebagai laporan anonim</div>
+        <button class="submit-btn" onclick="kirimLaporan()">Kirim Laporan</button>
+      </form>
+    </section>
+
+  </div>
+
+  <nav id="tabbar">
+    <button class="tab active" data-s="beranda"><span class="dot"></span>Beranda</button>
+    <button class="tab" data-s="notif"><span class="dot"></span>Notifikasi</button>
+    <button class="tab" data-s="lapor"><span class="dot"></span>Lapor</button>
+  </nav>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script src="config.js"></script>
+<script>
+const RISK_TEXT = {
+  rendah: 'Kondisi aman', sedang: 'Waspada, pantau perkembangan', tinggi: 'Risiko tinggi, siapkan evakuasi',
+};
+
+async function api(path, opts) {
+  const res = await fetch(API_BASE + path, opts);
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+function switchScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === 'screen-' + name));
+  document.querySelectorAll('#tabbar .tab').forEach(b => b.classList.toggle('active', b.dataset.s === name));
+}
+document.querySelectorAll('#tabbar .tab').forEach(b => b.addEventListener('click', () => switchScreen(b.dataset.s)));
+
+document.querySelectorAll('#typeGrid button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#typeGrid button').forEach(x => x.classList.remove('selected'));
+  b.classList.add('selected');
+}));
+document.getElementById('photoInput').addEventListener('change', e => {
+  const drop = document.getElementById('photoDrop');
+  if (e.target.files.length) { drop.textContent = '✅ ' + e.target.files[0].name; drop.classList.add('has-file'); }
+});
+document.getElementById('kecSelect').addEventListener('change', e => {
+  document.getElementById('gpsChip').textContent = `📍 Menggunakan lokasi ${e.target.value} (GPS simulasi)`;
+});
+
+function setRing(pct, label, desc) {
+  const circ = 150.8;
+  document.getElementById('ringFill').style.strokeDashoffset = circ - (circ * pct);
+  document.getElementById('ringLabel').textContent = label;
+  document.getElementById('ringDesc').textContent = desc;
+}
+
+async function loadBeranda() {
+  const risks = await api('/api/risk/current');
+  const nearest = risks[0]; // simulasi: wilayah pertama = terdekat dari lokasi perangkat
+  const pct = Math.min(1, nearest.tinggi_muka_air_cm / 100);
+  setRing(pct, Math.round(nearest.tinggi_muka_air_cm) + 'cm',
+    `${nearest.kecamatan}: naik mengikuti curah hujan 3 hari terakhir.`);
+
+  const banner = document.getElementById('riskBanner');
+  banner.className = 'risk-banner ' + nearest.risk_label;
+  banner.innerHTML = `
+    <div class="top"><strong>${RISK_TEXT[nearest.risk_label]}</strong><span class="badge ${nearest.risk_label}">${nearest.risk_label}</span></div>
+    <p>Curah hujan ${nearest.curah_hujan_mm}mm/jam · Tinggi muka air ${nearest.tinggi_muka_air_cm}cm · ${nearest.laporan_warga_count} laporan warga masuk.</p>`;
+
+  document.getElementById('regionCards').innerHTML = risks.map(r => `
+    <div class="region-card">
+      <div><div class="name">${r.kecamatan}</div><div class="meta">TMA ${r.tinggi_muka_air_cm}cm</div></div>
+      <span class="badge ${r.risk_label}">${r.risk_label}</span>
+    </div>`).join('');
+}
+
+async function loadNotif() {
+  const risks = await api('/api/risk/current');
+  const laporan = await api('/api/laporan?limit=10');
+  const items = [];
+  risks.filter(r => r.risk_label !== 'rendah').forEach(r => items.push({
+    tipe: r.risk_label, judul: `Status ${r.risk_label}: ${r.kecamatan}`,
+    teks: `Curah hujan ${r.curah_hujan_mm}mm, tinggi muka air ${r.tinggi_muka_air_cm}cm.`, waktu: new Date(),
+  }));
+  laporan.filter(l => l.status_verifikasi === 'berpotensi_hoaks').forEach(l => items.push({
+    tipe: 'hoax', judul: `Klarifikasi: laporan ${l.kecamatan} belum terverifikasi`,
+    teks: `"${l.deskripsi.slice(0,70)}..." ditandai berpotensi tidak akurat oleh sistem.`, waktu: new Date(l.waktu),
+  }));
+  const list = document.getElementById('notifList');
+  list.innerHTML = items.length ? items.map(i => `
+    <div class="notif-item ${i.tipe==='hoax'?'hoax':''}">
+      <div class="head"><span class="badge ${i.tipe==='hoax'?'tinggi':i.tipe}">${i.tipe==='hoax'?'klarifikasi':i.tipe}</span>
+        <span class="time">${i.waktu.toLocaleTimeString('id-ID').slice(0,5)}</span></div>
+      <strong style="font-size:13px">${i.judul}</strong><p>${i.teks}</p>
+    </div>`).join('') : '<p class="sub" style="color:var(--ink-soft);font-size:13px">Belum ada notifikasi baru.</p>';
+}
+
+async function kirimLaporan() {
+  const jenis = document.querySelector('#typeGrid button.selected').dataset.v;
+  const kec = document.getElementById('kecSelect').value;
+  const coords = { Gubeng: [-7.2653,112.7583], Wonokromo: [-7.3122,112.7367], Tegalsari: [-7.2688,112.7378] }[kec];
+  const desk = document.getElementById('deskripsi').value || 'Warga melaporkan kejadian di lokasi tanpa deskripsi tambahan.';
+  try {
+    const r = await api('/api/laporan', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ kecamatan: kec, jenis_kejadian: jenis, deskripsi: desk,
+        lat: coords[0], lon: coords[1], anonim: document.getElementById('anonCheck').checked }),
+    });
+    showToast(`Laporan terkirim — status: ${r.status_verifikasi.replace('_',' ')}`);
+    document.getElementById('deskripsi').value = '';
+  } catch (e) { showToast('Gagal mengirim laporan. Periksa koneksi ke server.'); }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+loadBeranda(); loadNotif();
+setInterval(() => { loadBeranda(); loadNotif(); }, 20000);
+</script>
+</body>
+</html>

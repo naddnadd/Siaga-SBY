@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>SIAGA-SBY — Dashboard BPBD Kota Surabaya</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://cdnjs.cloudflare.com">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<style>
+  body { display: flex; height: 100vh; overflow: hidden; }
+  #sidebar {
+    width: 280px; flex-shrink: 0; background: var(--river-deep); color: white;
+    padding: 24px 18px; display: flex; flex-direction: column; gap: 26px;
+  }
+  #sidebar .logo { font-family: var(--font-display); font-size: 20px; font-weight: 700; }
+  #sidebar .logo small { display: block; font-family: var(--font-body); font-weight: 400; font-size: 11px; opacity: .65; margin-top: 3px; text-transform: uppercase; letter-spacing: .06em;}
+  #sidebar nav a {
+    display: flex; align-items: center; gap: 10px; color: rgba(255,255,255,.75);
+    text-decoration: none; padding: 9px 10px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500;
+  }
+  #sidebar nav a.active { background: rgba(255,255,255,.12); color: white; }
+  #sidebar .kpi-mini { font-size: 12px; opacity: .7; line-height: 1.6; margin-top: auto; border-top: 1px solid rgba(255,255,255,.15); padding-top: 14px; }
+
+  #main { flex: 1; overflow-y: auto; padding: 22px 28px 60px; }
+  header.topbar { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 18px; }
+  header.topbar h1 { margin: 0; font-size: 22px; }
+  header.topbar .sub { color: var(--ink-soft); font-size: 13px; }
+
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+  .kpi-card {
+    background: var(--panel); border-radius: var(--radius); padding: 16px 18px;
+    box-shadow: var(--shadow); border: 1px solid var(--line);
+  }
+  .kpi-card .label { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-soft); font-weight: 600; }
+  .kpi-card .value { font-family: var(--font-display); font-size: 28px; margin-top: 4px; }
+  .kpi-card .value.danger { color: var(--risk-tinggi); }
+
+  .grid-2 { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .panel { background: var(--panel); border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--line); padding: 16px 18px; }
+  .panel h2 { font-size: 14px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-soft); }
+
+  #map { height: 340px; border-radius: var(--radius-sm); }
+  .region-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .region-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--paper); cursor: pointer; border: 1px solid transparent; }
+  .region-row.selected { border-color: var(--river); }
+  .region-row .name { font-weight: 600; font-size: 13.5px; }
+  .region-row .meta { font-size: 11.5px; color: var(--ink-soft); font-family: var(--font-mono); }
+
+  .shap-bar-row { display: grid; grid-template-columns: 130px 1fr 48px; align-items: center; gap: 8px; font-size: 12.5px; margin-bottom: 8px; }
+  .shap-track { height: 9px; background: var(--paper); border-radius: 5px; overflow: hidden; }
+  .shap-fill { height: 100%; background: var(--river); }
+  .narasi-box { margin-top: 12px; background: var(--risk-tinggi-bg); border-left: 3px solid var(--risk-tinggi); padding: 10px 12px; border-radius: 6px; font-size: 13px; }
+
+  table.laporan { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.laporan th { text-align: left; font-size: 11px; text-transform: uppercase; color: var(--ink-soft); padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  table.laporan td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.laporan tr:last-child td { border-bottom: none; }
+  .verify-btns button { font-size: 11px; padding: 4px 8px; margin-right: 4px; border-radius: 6px; }
+  .btn-ok { background: var(--risk-rendah-bg); color: var(--risk-rendah); }
+  .btn-hoax { background: var(--risk-tinggi-bg); color: var(--risk-tinggi); }
+
+  canvas { max-height: 220px; }
+</style>
+</head>
+<body>
+
+<aside id="sidebar">
+  <div class="logo">SIAGA-SBY <small>Panel Operasi BPBD</small></div>
+  <nav>
+    <a class="active" href="#">◆ Peta Risiko</a>
+    <a href="#laporan-section">◆ Laporan Warga</a>
+    <a href="mobile.html" target="_blank">◆ Pratinjau Aplikasi Warga ↗</a>
+  </nav>
+  <div class="kpi-mini" id="kpiMini">Memuat status sistem…</div>
+</aside>
+
+<main id="main">
+  <header class="topbar">
+    <div>
+      <h1>Ringkasan Risiko Genangan — Kota Surabaya</h1>
+      <div class="sub">Wilayah pilot: Gubeng · Wonokromo · Tegalsari</div>
+    </div>
+    <div class="sub mono" id="clock"></div>
+  </header>
+
+  <section class="kpi-row" id="kpiRow"></section>
+
+  <section class="grid-2">
+    <div class="panel">
+      <h2>Peta Sebaran Risiko</h2>
+      <div id="map"></div>
+      <div class="region-list" id="regionList"></div>
+    </div>
+    <div class="panel">
+      <h2>Explainable AI — Kontribusi Fitur <span id="shapKec" class="mono" style="text-transform:none;color:var(--river)"></span></h2>
+      <div id="shapBars"></div>
+      <div class="narasi-box" id="narasiBox">Pilih wilayah untuk melihat penjelasan.</div>
+    </div>
+  </section>
+
+  <section class="grid-2">
+    <div class="panel">
+      <h2>Tren Curah Hujan &amp; Tinggi Muka Air (14 hari)</h2>
+      <canvas id="trendChart"></canvas>
+    </div>
+    <div class="panel">
+      <h2>Laporan per Wilayah</h2>
+      <canvas id="laporanChart"></canvas>
+    </div>
+  </section>
+
+  <section class="panel" id="laporan-section">
+    <h2>Antrean Verifikasi Laporan Warga</h2>
+    <table class="laporan">
+      <thead><tr><th>Waktu</th><th>Wilayah</th><th>Jenis</th><th>Deskripsi</th><th>Skor</th><th>Status</th><th>Aksi</th></tr></thead>
+      <tbody id="laporanBody"><tr><td colspan="7" class="sub">Belum ada laporan masuk.</td></tr></tbody>
+    </table>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="chart.umd.min.js"></script>
+<script src="config.js"></script>
+<script>
+const RISK_COLOR = { rendah: '#3E8F63', sedang: '#D89A2C', tinggi: '#C0472F' };
+let selectedKec = 'Gubeng';
+let map, markers = {};
+
+document.getElementById('clock').textContent = new Date().toLocaleString('id-ID');
+
+async function api(path, opts) {
+  const res = await fetch(API_BASE + path, opts);
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+function initMap() {
+  map = L.map('map', { zoomControl: false, dragging: true }).setView([-7.2858, -0 + 112.745], 12.4);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; OpenStreetMap &copy; CARTO', maxZoom: 18,
+  }).addTo(map);
+}
+
+function renderKpi(summary) {
+  const kpis = [
+    { label: 'Sensor Aktif', value: summary.sensor_aktif },
+    { label: 'Laporan 24 Jam', value: summary.laporan_24jam },
+    { label: 'Wilayah Risiko Tinggi', value: summary.wilayah_risiko_tinggi, danger: summary.wilayah_risiko_tinggi > 0 },
+    { label: 'Akurasi Model (F1)', value: (summary.f1_model * 100).toFixed(1) + '%' },
+  ];
+  document.getElementById('kpiRow').innerHTML = kpis.map(k => `
+    <div class="kpi-card">
+      <div class="label">${k.label}</div>
+      <div class="value ${k.danger ? 'danger' : ''}">${k.value}</div>
+    </div>`).join('');
+  document.getElementById('kpiMini').innerHTML =
+    `Waktu inferensi rata-rata<br><span class="mono" style="font-size:15px;color:white">${summary.waktu_inferensi_ms} ms</span>`;
+}
+
+function renderRegions(risks) {
+  Object.values(markers).forEach(m => map.removeLayer(m));
+  markers = {};
+  document.getElementById('regionList').innerHTML = risks.map(r => `
+    <div class="region-row ${r.kecamatan === selectedKec ? 'selected' : ''}" data-kec="${r.kecamatan}">
+      <div>
+        <div class="name">${r.kecamatan}</div>
+        <div class="meta">Hujan ${r.curah_hujan_mm}mm · TMA ${r.tinggi_muka_air_cm}cm</div>
+      </div>
+      <span class="badge ${r.risk_label}">${r.risk_label}</span>
+    </div>`).join('');
+
+  risks.forEach(r => {
+    const color = RISK_COLOR[r.risk_label];
+    const m = L.circleMarker([r.lat, r.lon], {
+      radius: 14 + r.risk_proba.tinggi * 18, color, fillColor: color, fillOpacity: 0.35, weight: 2,
+    }).addTo(map).bindTooltip(`${r.kecamatan}: risiko ${r.risk_label}`);
+    m.on('click', () => selectKec(r.kecamatan));
+    markers[r.kecamatan] = m;
+  });
+
+  document.querySelectorAll('.region-row').forEach(el =>
+    el.addEventListener('click', () => selectKec(el.dataset.kec)));
+}
+
+async function selectKec(kec) {
+  selectedKec = kec;
+  document.querySelectorAll('.region-row').forEach(el =>
+    el.classList.toggle('selected', el.dataset.kec === kec));
+  await Promise.all([loadShap(kec), loadTrend(kec)]);
+}
+
+async function loadShap(kec) {
+  const data = await api(`/api/risk/explain?kecamatan=${kec}`);
+  document.getElementById('shapKec').textContent = '· ' + kec;
+  document.getElementById('narasiBox').textContent = data.narasi;
+  const maxAbs = Math.max(...data.kontribusi_fitur.map(f => Math.abs(f.kontribusi)));
+  document.getElementById('shapBars').innerHTML = data.kontribusi_fitur.map(f => `
+    <div class="shap-bar-row">
+      <span>${f.fitur.replace(/_/g,' ')}</span>
+      <div class="shap-track"><div class="shap-fill" style="width:${Math.abs(f.kontribusi)/maxAbs*100}%; background:${f.kontribusi>=0?'var(--river)':'var(--risk-tinggi)'}"></div></div>
+      <span class="mono">${f.kontribusi.toFixed(3)}</span>
+    </div>`).join('');
+}
+
+let trendChartInst, laporanChartInst;
+async function loadTrend(kec) {
+  const rows = await api(`/api/sensors/history?kecamatan=${kec}&n_hari=14`);
+  const ctx = document.getElementById('trendChart');
+  if (trendChartInst) trendChartInst.destroy();
+  trendChartInst = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: rows.map(r => 'H' + r.hari_ke),
+      datasets: [
+        { label: 'Curah hujan (mm)', data: rows.map(r => r.curah_hujan_mm), borderColor: '#57B9C7', tension: .3, yAxisID: 'y' },
+        { label: 'Tinggi muka air (cm)', data: rows.map(r => r.tinggi_muka_air_cm), borderColor: '#0E5C6B', tension: .3, yAxisID: 'y1' },
+      ],
+    },
+    options: {
+      responsive: true, interaction: { mode: 'index', intersect: false },
+      scales: { y: { position: 'left' }, y1: { position: 'right', grid: { drawOnChartArea: false } } },
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
+    },
+  });
+}
+
+async function loadLaporanChart(risks) {
+  const ctx = document.getElementById('laporanChart');
+  if (laporanChartInst) laporanChartInst.destroy();
+  laporanChartInst = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: risks.map(r => r.kecamatan),
+      datasets: [{ label: 'Laporan warga (bacaan terkini)', data: risks.map(r => r.laporan_warga_count),
+        backgroundColor: risks.map(r => RISK_COLOR[r.risk_label]) }],
+    },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } },
+  });
+}
+
+async function loadLaporanTable() {
+  const items = await api('/api/laporan?limit=30');
+  const body = document.getElementById('laporanBody');
+  if (!items.length) { body.innerHTML = '<tr><td colspan="7" class="sub">Belum ada laporan masuk.</td></tr>'; return; }
+  body.innerHTML = items.map(l => `
+    <tr>
+      <td class="mono">${new Date(l.waktu).toLocaleTimeString('id-ID')}</td>
+      <td>${l.kecamatan}</td>
+      <td>${l.jenis_kejadian}</td>
+      <td style="max-width:260px">${l.deskripsi}</td>
+      <td class="mono">R${(l.skor_relevansi*100).toFixed(0)} / K${(l.skor_kredibilitas*100).toFixed(0)}</td>
+      <td><span class="badge ${l.status_verifikasi==='terverifikasi'?'rendah':l.status_verifikasi==='berpotensi_hoaks'?'tinggi':'sedang'}">${l.status_verifikasi.replace('_',' ')}</span></td>
+      <td class="verify-btns">
+        <button class="btn-ok" onclick="verifikasi('${l.id}','terverifikasi')">Verifikasi</button>
+        <button class="btn-hoax" onclick="verifikasi('${l.id}','berpotensi_hoaks')">Tandai Hoaks</button>
+      </td>
+    </tr>`).join('');
+}
+
+async function verifikasi(id, status) {
+  await api(`/api/laporan/${id}/verifikasi?status=${status}`, { method: 'PATCH' });
+  loadLaporanTable();
+}
+
+async function refreshAll() {
+  const [summary, risks] = await Promise.all([api('/api/dashboard/summary'), api('/api/risk/current')]);
+  renderKpi(summary);
+  renderRegions(risks);
+  loadLaporanChart(risks);
+  loadLaporanTable();
+  if (!markers[selectedKec]) selectedKec = risks[0].kecamatan;
+  selectKec(selectedKec);
+}
+
+initMap();
+refreshAll();
+setInterval(() => { document.getElementById('clock').textContent = new Date().toLocaleString('id-ID'); }, 1000);
+setInterval(refreshAll, 20000);
+</script>
+</body>
+</html>

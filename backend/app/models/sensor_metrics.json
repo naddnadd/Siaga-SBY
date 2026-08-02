@@ -1,0 +1,88 @@
+{
+  "best_model": "random_forest",
+  "results": {
+    "random_forest": {
+      "accuracy": 0.9309,
+      "f1_macro": 0.8306,
+      "roc_auc_ovr": 0.9862,
+      "report": {
+        "rendah": {
+          "precision": 0.9952670723461798,
+          "recall": 0.9334178820545339,
+          "f1-score": 0.9633507853403142,
+          "support": 1577.0
+        },
+        "sedang": {
+          "precision": 0.5573770491803278,
+          "recall": 0.912751677852349,
+          "f1-score": 0.6921119592875318,
+          "support": 149.0
+        },
+        "tinggi": {
+          "precision": 0.7931034482758621,
+          "recall": 0.8846153846153846,
+          "f1-score": 0.8363636363636363,
+          "support": 26.0
+        },
+        "accuracy": 0.9309360730593608,
+        "macro avg": {
+          "precision": 0.78191585660079,
+          "recall": 0.9102616481740892,
+          "f1-score": 0.8306087936638274,
+          "support": 1752.0
+        },
+        "weighted avg": {
+          "precision": 0.9550262802927892,
+          "recall": 0.9309360730593608,
+          "f1-score": 0.9383985873064911,
+          "support": 1752.0
+        }
+      }
+    },
+    "xgboost": {
+      "accuracy": 0.9326,
+      "f1_macro": 0.8141,
+      "roc_auc_ovr": 0.9875,
+      "report": {
+        "rendah": {
+          "precision": 0.9926273458445041,
+          "recall": 0.9391249207355739,
+          "f1-score": 0.9651352231997393,
+          "support": 1577.0
+        },
+        "sedang": {
+          "precision": 0.5659574468085107,
+          "recall": 0.8926174496644296,
+          "f1-score": 0.6927083333333334,
+          "support": 149.0
+        },
+        "tinggi": {
+          "precision": 0.8,
+          "recall": 0.7692307692307693,
+          "f1-score": 0.7843137254901961,
+          "support": 26.0
+        },
+        "accuracy": 0.932648401826484,
+        "macro avg": {
+          "precision": 0.7861949308843382,
+          "recall": 0.8669910465435908,
+          "f1-score": 0.8140524273410895,
+          "support": 1752.0
+        },
+        "weighted avg": {
+          "precision": 0.9534822967872436,
+          "recall": 0.932648401826484,
+          "f1-score": 0.9392830739243156,
+          "support": 1752.0
+        }
+      }
+    }
+  },
+  "global_feature_importance": {
+    "curah_hujan_mm": 0.05428,
+    "curah_hujan_3hari_mm": 0.18972,
+    "tinggi_muka_air_cm": 0.06967,
+    "laporan_warga_count": 0.01244,
+    "drainase_factor": 0.04464
+  }
+}
